@@ -378,3 +378,31 @@ msgstr "Per qualitat"
 msgctxt "#32122"
 msgid "Special collections"
 msgstr "Especials"
+
+msgctxt "#32130"
+msgid "Link with the web (code)"
+msgstr "Vincula amb la web (codi)"
+
+msgctxt "#32131"
+msgid "Mirantir web address"
+msgstr "Adreça web de Mirantir"
+
+msgctxt "#32132"
+msgid "Show 1080p"
+msgstr "Mostra 1080p"
+
+msgctxt "#32133"
+msgid "Show 720p / HD"
+msgstr "Mostra 720p / HD"
+
+msgctxt "#32134"
+msgid "Show SD"
+msgstr "Mostra SD"
+
+msgctxt "#32135"
+msgid "Show other qualities"
+msgstr "Mostra altres qualitats"
+
+msgctxt "#32136"
+msgid "Web configuration imported"
+msgstr "Configuració web importada"

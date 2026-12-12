@@ -6,8 +6,17 @@
     <setting id="enable_4k" type="bool" label="32002" default="true"/>
     <setting id="enable_dv" type="bool"
              label="32003" default="false"/>
+    <setting id="res_1080p" type="bool" label="32132" default="true"/>
+    <setting id="res_hd" type="bool" label="32133" default="true"/>
+    <setting id="res_sd" type="bool" label="32134" default="true"/>
+    <setting id="res_other" type="bool" label="32135" default="true"/>
   </category>
   <category label="32004">
+    <setting type="action" label="32130"
+             action="RunPlugin(plugin://plugin.video.mirantir/?mode=weblink)"/>
+    <setting id="web_url" type="text" label="32131" default=""/>
+    <setting id="service_order" type="text" label="" default="" visible="false"/>
+    <setting type="sep"/>
     <setting type="action" label="32005"
              action="RunPlugin(plugin://plugin.video.mirantir/?mode=auth&amp;service=ad)"/>
     <setting id="ad_token" type="text" label="32006" default=""/>

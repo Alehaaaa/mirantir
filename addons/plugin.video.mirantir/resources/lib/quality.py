@@ -17,6 +17,22 @@ def is_4k(calidad):
     return "4K" in (calidad or "").upper()
 
 
+def tier(calidad):
+    """Resolution tier, matching the web configuration's checkboxes."""
+    c = (calidad or "").upper()
+    if "DV" in c:
+        return "dv"
+    if "4K" in c or "2160" in c or "UHD" in c:
+        return "4k"
+    if "1080" in c:
+        return "1080p"
+    if c.startswith("HD") or "720" in c:
+        return "720p"
+    if "SD" in c or "480" in c or "360" in c:
+        return "sd"
+    return "other"
+
+
 def rank(calidad):
     """Higher = better, for 'best source' autoplay and sorting."""
     c = (calidad or "").upper()
@@ -43,14 +59,17 @@ def rank(calidad):
     return base
 
 
-def filter_sort(rows, enable_dv, enable_4k):
-    """rows: iterable of (link, calidad, audio, info). Returns filtered + ranked."""
+def filter_sort(rows, enable_dv, enable_4k, hidden=()):
+    """rows: iterable of (link, calidad, audio, info). Returns filtered + ranked.
+    `hidden` lists further tiers to drop ("1080p", "720p", "sd", "other")."""
     out = []
     for r in rows:
         c = r[1] or ""
         if is_dv(c) and not enable_dv:
             continue
         if is_4k(c) and not enable_4k:
+            continue
+        if tier(c) in hidden:
             continue
         out.append(r)
     # if filtering removed everything (e.g. a title only has DV/4K), fall back

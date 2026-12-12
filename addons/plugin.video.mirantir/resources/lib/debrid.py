@@ -8,6 +8,7 @@ Settings used:
   rd_refresh        RealDebrid OAuth refresh code (device flow)
   rd_client_id      RealDebrid OAuth client id   (device flow)
   rd_client_secret  RealDebrid OAuth client secret (device flow)
+  service_order     comma-separated provider order, e.g. "rd,ad" (optional)
 """
 
 import json
@@ -68,14 +69,12 @@ def _rd_unlock(token, link):
 
 def configured(addon):
     """Return list of (provider, token) for every configured service, in order."""
-    provs = []
-    ad = (addon.getSetting("ad_token") or "").strip()
-    rd = (addon.getSetting("rd_token") or "").strip()
-    if ad:
-        provs.append(("ad", ad))
-    if rd:
-        provs.append(("rd", rd))
-    return provs
+    tokens = {"ad": (addon.getSetting("ad_token") or "").strip(),
+              "rd": (addon.getSetting("rd_token") or "").strip()}
+    order = [p.strip() for p in (addon.getSetting("service_order") or "").split(",")]
+    order = [p for p in order if p in tokens]
+    order += [p for p in ("ad", "rd") if p not in order]
+    return [(p, tokens[p]) for p in order if tokens[p]]
 
 
 def unlock_any(addon, link, used=None):
@@ -128,23 +127,24 @@ class AllDebridFlow(object):
     manual_url = "https://alldebrid.com/pin"
 
     def start(self):
-        j = _get_json(AD_API + "/pin/get?agent=" + UA)
+        j = _get_json("https://api.alldebrid.com/v4.1/pin/get?agent=" + UA)
         d = j.get("data", {}) if j.get("status") == "success" else {}
-        self.check_url = d.get("check_url")
+        self.check = d.get("check")
         self.code = d.get("pin", "")
         self.verify_url = d.get("user_url") or self.manual_url
         self.expires_in = int(d.get("expires_in", 600))
         self.interval = 5
-        return bool(self.check_url)
+        return bool(self.check and self.code)
 
     def poll(self):
         """-> 'ok' | 'pending' | 'error'. On ok, self.result holds the apikey."""
         try:
-            j = _get_json(self.check_url)
+            j = _post_json(AD_API + "/pin/check", {
+                "agent": UA, "pin": self.code, "check": self.check})
         except Exception:
             return "pending"
         if j.get("status") != "success":
-            return "pending"
+            return "error"
         d = j.get("data", {})
         if d.get("activated") and d.get("apikey"):
             self.result = {"ad_token": d["apikey"]}

@@ -1,15 +1,17 @@
+import {CATALOGS} from './profile.js';
+const EXTRA=[{name:'search',isRequired:false},{name:'skip',isRequired:false}];
 export const MANIFEST = {
- id:'com.mirantir.stremio', version:'0.1.0', name:'Mirantir',
+ id:'com.mirantir.stremio', version:'0.2.0', name:'Mirantir',
  description:'Movies and series from the Mirantir catalogue.',
  types:['movie','series'],
- catalogs:[
-  {type:'movie',id:'mirantir-movies',name:'Mirantir • Movies',extra:[{name:'search',isRequired:false},{name:'skip',isRequired:false}]},
-  {type:'series',id:'mirantir-series',name:'Mirantir • Series',extra:[{name:'search',isRequired:false},{name:'skip',isRequired:false}]}
- ],
+ catalogs:CATALOGS.map(c=>({type:c.type,id:c.id,name:c.name,extra:EXTRA})),
  resources:['catalog',{name:'meta',types:['movie','series'],idPrefixes:['mirantir:']},
   {name:'stream',types:['movie','series'],idPrefixes:['mirantir:','tt']}],
  behaviorHints:{configurable:true,configurationRequired:false}
 };
+/** Manifest for a configured profile: only the catalogues the user kept. */
+export const manifestFor = profile => !profile ? MANIFEST :
+ {...MANIFEST,catalogs:MANIFEST.catalogs.filter(c=>profile.catalogs.includes(c.id))};
 export const mediaId = (kind,id) => 'mirantir:'+kind+':'+id;
 export const image = (path,size='w500') => !path ? undefined :
   /^https?:\/\//.test(path) ? path : 'https://image.tmdb.org/t/p/'+size+path;

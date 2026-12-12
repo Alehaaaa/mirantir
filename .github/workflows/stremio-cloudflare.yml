@@ -37,6 +37,8 @@ jobs:
           test "${#STREMIO_CONFIG_KEY}" -ge 32
       - name: Install, test and deploy
         run: npm ci --no-audit --no-fund && npm test && npm run deploy
+      - name: Apply D1 migrations
+        run: npx wrangler d1 migrations apply mirantir-stremio --remote --config wrangler.generated.jsonc
       - name: Configure encryption secret
         run: printf '%s' "$STREMIO_CONFIG_KEY" | npx wrangler secret put CONFIG_KEY --config wrangler.generated.jsonc
 
