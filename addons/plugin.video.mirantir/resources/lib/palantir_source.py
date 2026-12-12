@@ -10,6 +10,7 @@ import io
 import json
 import os
 import re
+import urllib.error
 import urllib.request
 import zipfile
 import urllib.parse
@@ -22,6 +23,23 @@ ADDON_REPO_XML = "https://palantir.5g.in/Repo/addons.xml"
 PALANTIR_RELEASE_REPO = "palantirsource/palantir"
 ADDON_ID = "plugin.video.palantir3"
 UA = "mirantir/1.0"
+
+
+class SourceUnavailable(RuntimeError):
+    """Every known upstream answered "not found": the source is gone.
+
+    Distinct from transient faults (timeouts, 5xx), which still raise a plain
+    RuntimeError. Palantir 3 shut down in November 2026 and deleted its
+    release and catalogue repositories, so callers can keep the last good
+    catalogue instead of failing on every run.
+    """
+
+
+def _is_not_found(exc):
+    if isinstance(exc, urllib.error.HTTPError):
+        return exc.code in (404, 410, 451)
+    # Our own "nothing published here" checks.
+    return isinstance(exc, ValueError)
 
 
 def _json(url):
@@ -295,6 +313,7 @@ def discover(state_path=None):
     ]
     tried = set()
     errors = []
+    all_not_found = True
     for kind, resolve in providers:
         try:
             result = resolve()
@@ -323,8 +342,10 @@ def discover(state_path=None):
             return info
         except Exception as exc:
             errors.append("%s: %s" % (kind, exc))
-    raise RuntimeError("no Palantir catalogue source available (%s)" %
-                       "; ".join(errors[-3:]))
+            all_not_found = all_not_found and _is_not_found(exc)
+    error = SourceUnavailable if errors and all_not_found else RuntimeError
+    raise error("no Palantir catalogue source available (%s)" %
+                "; ".join(errors[-3:]))
 
 
 def load_state(state_path):

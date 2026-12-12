@@ -36,7 +36,17 @@ let upstream;
 if(await exists(pendingMeta))upstream=await readJson(pendingMeta);
 else{
  const checkArgs=['scripts/export_catalogue.py','--check-only'];if(source)checkArgs.push('--source-repo',source);
- upstream=JSON.parse(run(python,checkArgs,{quiet:true}).stdout);
+ const check=run(python,checkArgs,{allowFailure:true,quiet:true});
+ if(check.status===3){
+  // Every upstream answered 404: Palantir 3 shut down in Nov 2026 and deleted
+  // its repositories. Keep serving the last verified D1 catalogue untouched.
+  const reason=(check.stderr||'').trim().split('\n').pop();
+  console.log('::warning title=Catalogue source unavailable::Upstream catalogue is gone; keeping live D1 generation '+knownGeneration+'. '+reason);
+  process.exit(0);
+ }
+ if(check.status!==0||check.error)
+  throw new Error('Command failed: '+python+' '+checkArgs.join(' ')+'\n'+(check.stderr||check.stdout||'').slice(-3000));
+ upstream=JSON.parse(check.stdout);
 }
 
 if(!(await exists(baseDb))){
