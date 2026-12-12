@@ -37,8 +37,16 @@ def main():
         db_path = str(Path(folder, "moria.cm3"))
         state_path = str(Path(folder, "state.json"))
 
-        info = timed("Resolve current Palantir release and DB source",
-                     lambda: source.discover(state_path))
+        try:
+            info = timed("Resolve current Palantir release and DB source",
+                         lambda: source.discover(state_path))
+        except discovery.SourceUnavailable as exc:
+            # Palantir 3 shut down in Nov 2026 and deleted its release and
+            # catalogue repositories (the archived fixtures below included).
+            # Only an all-404 answer skips; timeouts and 5xx still fail.
+            print("::warning title=Live catalogue smoke test skipped::"
+                  "upstream catalogue is gone: %s" % exc, flush=True)
+            return
         assert info["repo"] and info["name"].endswith(".zm3"), info
         print("Source:", info["repo"], "snapshot:", info["name"],
               "patches:", len(info.get("patches", [])), flush=True)

@@ -194,6 +194,33 @@ class SourceDiscoveryTests(unittest.TestCase):
         self.assertNotIn("Maniac2017/Mipal2025", file_text)
         self.assertNotIn("DEFAULT_DB_REPO", file_text)
 
+    def _discover_with(self, error):
+        def fail(*_args, **_kwargs):
+            raise error
+        env = {"PALANTIR_DB_REPO": "Gone/Catalogue"}
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.dict(os.environ, env), \
+                mock.patch.object(discovery, "_original_addon_dir",
+                                  return_value=None), \
+                mock.patch.object(discovery, "_json", side_effect=fail), \
+                mock.patch.object(discovery, "_bytes", side_effect=fail):
+            discovery.discover(str(Path(tmp, "state.json")))
+
+    def test_all_404_upstreams_report_the_source_as_gone(self):
+        import urllib.error
+        gone = urllib.error.HTTPError("https://x", 404, "Not Found", {}, None)
+        with self.assertRaises(discovery.SourceUnavailable):
+            self._discover_with(gone)
+
+    def test_transient_failures_are_not_mistaken_for_a_removed_source(self):
+        import urllib.error
+        for error in (urllib.error.URLError("timed out"),
+                      urllib.error.HTTPError("https://x", 503, "Busy", {}, None)):
+            with self.assertRaises(RuntimeError) as caught:
+                self._discover_with(error)
+            self.assertNotIsInstance(caught.exception,
+                                     discovery.SourceUnavailable)
+
 
 if __name__ == "__main__":
     unittest.main()

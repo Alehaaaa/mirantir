@@ -12,6 +12,10 @@ import os
 LIB = Path(__file__).resolve().parents[2] / 'addons/plugin.video.mirantir/resources/lib'
 sys.path.insert(0, str(LIB))
 import source
+from palantir_source import SourceUnavailable
+
+# Exit status meaning "upstream is gone", so sync_d1.mjs keeps the live catalogue.
+EXIT_SOURCE_UNAVAILABLE=3
 import crypto
 
 COLUMNS = {
@@ -119,7 +123,9 @@ def main():
  else:
   with tempfile.TemporaryDirectory() as dirname:
    db=Path(dirname)/'moria.cm3';state=Path(dirname)/'state.json'
-   info=source.discover(str(state))
+   try:info=source.discover(str(state))
+   except SourceUnavailable as exc:
+    print(str(exc),file=sys.stderr);sys.exit(EXIT_SOURCE_UNAVAILABLE)
    generation=generation_for(info)
    if args.check_only:
     manifest={'generation':generation,'source':info['repo'],'snapshot':info['name'],
