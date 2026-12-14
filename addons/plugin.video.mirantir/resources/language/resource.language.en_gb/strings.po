@@ -378,3 +378,31 @@ msgstr "By quality"
 msgctxt "#32122"
 msgid "Special collections"
 msgstr "Special collections"
+
+msgctxt "#32130"
+msgid "Link with the web (code)"
+msgstr "Link with the web (code)"
+
+msgctxt "#32131"
+msgid "Mirantir web address"
+msgstr "Mirantir web address"
+
+msgctxt "#32132"
+msgid "Show 1080p"
+msgstr "Show 1080p"
+
+msgctxt "#32133"
+msgid "Show 720p / HD"
+msgstr "Show 720p / HD"
+
+msgctxt "#32134"
+msgid "Show SD"
+msgstr "Show SD"
+
+msgctxt "#32135"
+msgid "Show other qualities"
+msgstr "Show other qualities"
+
+msgctxt "#32136"
+msgid "Web configuration imported"
+msgstr "Web configuration imported"

@@ -36,6 +36,21 @@ for catalogues and metadata. Real-Debrid and AllDebrid require personal API
 keys. Configured URLs contain AES-GCM encrypted tokens but remain bearer
 credentials and must not be shared. Rotating CONFIG_KEY revokes old URLs.
 
+## Configuration page and Kodi linking
+
+/configure has three tabs: **Services** (AllDebrid and Real-Debrid, in the
+order they are tried; AllDebrid keys can be fetched with a PIN), **Playback**
+(which resolutions to show) and **Catalogues** (which home-screen rows to
+install). Everything is sealed into the encrypted /c/TOKEN/ URL; older
+single-provider URLs keep working.
+
+The Kodi add-on can import the same configuration: in Kodi choose
+Settings → Debrid → *Link with the web*, enter this Worker's address once,
+and type the code it shows on /link (or in the Kodi box after saving). Kodi
+calls POST /kodi/pair and POST /kodi/poll; codes live 10 minutes in the
+kodi_pairings D1 table (migrations/0002) and the profile is handed over once.
+The deploy workflow applies D1 migrations after each deploy.
+
 ## GitHub Actions
 
 Add these GitHub repository secrets before merging/deploying:

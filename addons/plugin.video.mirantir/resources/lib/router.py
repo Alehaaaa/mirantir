@@ -24,6 +24,7 @@ import quality
 import source
 import tmdb as tmdbapi
 import authdialog
+import weblink
 import player_integration
 import viewtypes
 
@@ -480,16 +481,36 @@ def _links(mtype, tmdb, season=None, episode=None):
         rows = db.movie_links(DB_PATH, tmdb)
     else:
         rows = db.episode_links(DB_PATH, tmdb, season, episode)
-    return quality.filter_sort(rows, _bool("enable_dv", False), _bool("enable_4k", True))
+    hidden = [tier for tier, setting in (("1080p", "res_1080p"), ("720p", "res_hd"),
+                                          ("sd", "res_sd"), ("other", "res_other"))
+              if not _bool(setting, True)]
+    return quality.filter_sort(rows, _bool("enable_dv", False), _bool("enable_4k", True), hidden)
 
 
 def ensure_debrid_or_auth():
     if debrid.configured(ADDON):
         return True
-    ch = xbmcgui.Dialog().select(tr(32040), [tr(32005), tr(32007)])
+    ch = xbmcgui.Dialog().select(tr(32040), [tr(32130), tr(32005), tr(32007)])
     if ch < 0:
         return False
-    return run_auth_service("ad" if ch == 0 else "rd")
+    if ch == 0:
+        return run_weblink()
+    return run_auth_service("ad" if ch == 1 else "rd")
+
+
+def run_weblink():
+    """Import the configuration made on the Mirantir web page."""
+    base = weblink.normalize_base(ADDON.getSetting("web_url"))
+    if not base:
+        typed = xbmcgui.Dialog().input(tr(32131), "https://")
+        base = weblink.normalize_base(typed)
+        if not base:
+            return False
+        ADDON.setSetting("web_url", base)
+    ok = authdialog.run_auth(weblink.WebLinkFlow(base), ADDON, ADDON_PATH_T)
+    if ok:
+        notify(tr(32136))
+    return ok and bool(debrid.configured(ADDON))
 
 
 def run_auth_service(service):
@@ -724,6 +745,8 @@ def _dispatch(mode):
         search(PARAMS["type"])
     elif mode == "auth":
         run_auth_service(PARAMS.get("service", "ad"))
+    elif mode == "weblink":
+        run_weblink()
     elif mode == "install_player":
         install_player()
     elif mode == "update":
